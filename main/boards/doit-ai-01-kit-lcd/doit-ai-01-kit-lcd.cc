@@ -151,14 +151,8 @@ public:
         InitializeSpi();
         InitializeJd9853Display();
 
-        gpio_config_t bl_conf = {};
-        bl_conf.pin_bit_mask = (1ULL << DISPLAY_BACKLIGHT_PIN);
-        bl_conf.mode = GPIO_MODE_OUTPUT;
-        bl_conf.pull_up_en = GPIO_PULLUP_DISABLE;
-        bl_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
-        bl_conf.intr_type = GPIO_INTR_DISABLE;
-        gpio_config(&bl_conf);
-        gpio_set_level(DISPLAY_BACKLIGHT_PIN, 1);
+        GetBacklight()->RestoreBrightness();
+        GetBacklight()->SetBrightness(80);
 
         audio_codec.OnWakeUp([this](const std::string& command) {
             if (command == std::string(vb6824_get_wakeup_word()) || command == "jarvis" || command == "Jarvis") {
@@ -180,11 +174,16 @@ public:
     }
 
     virtual Backlight* GetBacklight() override {
+        if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {
+            static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
+            return &backlight;
+        }
         return nullptr;
     }
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
