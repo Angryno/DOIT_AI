@@ -29,7 +29,7 @@
 #define DISPLAY_RGB_ORDER       LCD_RGB_ELEMENT_ORDER_RGB
 #define DISPLAY_OFFSET_X        24
 #define DISPLAY_OFFSET_Y        0
-#define DISPLAY_BACKLIGHT_OUTPUT_INVERT true
+#define DISPLAY_BACKLIGHT_OUTPUT_INVERT false
 
 // Контроль питания и батареи (из FUN_00779b8e)
 #define BATTERY_ADC_PIN         GPIO_NUM_7
