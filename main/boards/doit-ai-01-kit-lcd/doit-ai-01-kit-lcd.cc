@@ -87,20 +87,13 @@ private:
     }
 
     void InitializeSpi() {
-        gpio_reset_pin(DISPLAY_MOSI_PIN);
-        gpio_reset_pin(DISPLAY_CLK_PIN);
-        gpio_reset_pin(DISPLAY_CS_PIN);
-        gpio_reset_pin(DISPLAY_DC_PIN);
-        gpio_reset_pin(DISPLAY_RST_PIN);
-        gpio_reset_pin(DISPLAY_BACKLIGHT_PIN);
-
         spi_bus_config_t buscfg = {};
         buscfg.mosi_io_num = DISPLAY_MOSI_PIN;
         buscfg.miso_io_num = GPIO_NUM_NC;
         buscfg.sclk_io_num = DISPLAY_CLK_PIN;
         buscfg.quadwp_io_num = GPIO_NUM_NC;
         buscfg.quadhd_io_num = GPIO_NUM_NC;
-        buscfg.max_transfer_sz = DISPLAY_WIDTH * 40 * sizeof(uint16_t);
+        buscfg.max_transfer_sz = DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(uint16_t);
         ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
     }
 
@@ -128,6 +121,8 @@ private:
         esp_lcd_panel_init(panel);
         esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR);
         esp_lcd_panel_set_gap(panel, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y);
+        esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
+        esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
 
         display = new SpiLcdDisplay(panel_io, panel,
@@ -181,6 +176,7 @@ public:
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
