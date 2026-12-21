@@ -118,12 +118,8 @@ private:
         ESP_ERROR_CHECK(esp_lcd_new_panel_jd9853(panel_io, &panel_config, &panel));
 
         esp_lcd_panel_reset(panel);
-        vTaskDelay(100 / portTICK_PERIOD_MS);
+        vTaskDelay(pdMS_TO_TICKS(100));
         esp_lcd_panel_init(panel);
-        esp_lcd_panel_set_gap(panel, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y);
-        esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR);
-        esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
-        esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
 
         display = new SpiLcdDisplay(panel_io, panel,
@@ -133,7 +129,9 @@ private:
                                         .icon_font = &font_awesome_14_1,
                                         .emoji_font = font_emoji_64_init(),
                                     });
+        esp_lcd_panel_set_gap(panel, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y);
     }
+
 
 public:
     CustomBoard() :
