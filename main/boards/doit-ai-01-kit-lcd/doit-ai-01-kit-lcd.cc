@@ -8,7 +8,7 @@
 #include <wifi_station.h>
 #include <esp_log.h>
 #include <esp_lcd_panel_vendor.h>
-#include <esp_lcd_jd9853.h>
+#include "esp_lcd_jd9853.h"
 #include <driver/spi_common.h>
 
 #include "font_awesome_symbols.h"
