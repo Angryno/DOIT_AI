@@ -112,7 +112,7 @@ private:
         io_config.cs_gpio_num = DISPLAY_CS_PIN;
         io_config.dc_gpio_num = DISPLAY_DC_PIN;
         io_config.spi_mode = 0;
-        io_config.pclk_hz = 20 * 1000 * 1000;
+        io_config.pclk_hz = 40 * 1000 * 1000;
         io_config.trans_queue_depth = 10;
         io_config.lcd_cmd_bits = 8;
         io_config.lcd_param_bits = 8;
@@ -128,8 +128,6 @@ private:
         esp_lcd_panel_init(panel);
         esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR);
         esp_lcd_panel_set_gap(panel, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y);
-        esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
-        esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
 
         display = new SpiLcdDisplay(panel_io, panel,
@@ -152,7 +150,7 @@ public:
         InitializeJd9853Display();
 
         GetBacklight()->RestoreBrightness();
-        GetBacklight()->SetBrightness(80);
+        GetBacklight()->SetBrightness(75);
 
         audio_codec.OnWakeUp([this](const std::string& command) {
             if (command == std::string(vb6824_get_wakeup_word()) || command == "jarvis" || command == "Jarvis") {
@@ -183,6 +181,7 @@ public:
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
