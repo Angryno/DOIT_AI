@@ -12,7 +12,7 @@
 #define CODEC_TX_GPIO           GPIO_NUM_21
 #define CODEC_RX_GPIO           GPIO_NUM_20
 
-// Дисплей JD9853 (точные пины и размеры из живого лога оригинала)
+// Дисплей JD9853 (296x240, поворот 90°, точный заводской сдвиг X=24, Y=0)
 #define DISPLAY_BACKLIGHT_PIN   GPIO_NUM_5
 #define DISPLAY_MOSI_PIN        GPIO_NUM_1
 #define DISPLAY_CLK_PIN         GPIO_NUM_3
@@ -27,14 +27,15 @@
 #define DISPLAY_SWAP_XY         true
 #define DISPLAY_INVERT_COLOR    true
 #define DISPLAY_RGB_ORDER       LCD_RGB_ELEMENT_ORDER_RGB
-#define DISPLAY_OFFSET_X        0
-#define DISPLAY_OFFSET_Y        24
+#define DISPLAY_OFFSET_X        24
+#define DISPLAY_OFFSET_Y        0
 #define DISPLAY_BACKLIGHT_OUTPUT_INVERT false
 
 // Батарея
 #define BATTERY_ADC_PIN         GPIO_NUM_7
 
 #endif // _BOARD_CONFIG_H_
+
 
 
 
