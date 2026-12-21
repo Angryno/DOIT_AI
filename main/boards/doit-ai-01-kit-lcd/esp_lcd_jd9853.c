@@ -54,6 +54,7 @@ static esp_err_t panel_jd9853_init(esp_lcd_panel_t *panel) {
     esp_lcd_panel_io_handle_t io = jd->io;
 
     esp_lcd_panel_io_tx_param(io, 0xDF, (uint8_t[]){0x98, 0x53}, 2);
+    esp_lcd_panel_io_tx_param(io, 0xDE, (uint8_t[]){0x00}, 1);
     esp_lcd_panel_io_tx_param(io, 0xB2, (uint8_t[]){0x23}, 1);
     esp_lcd_panel_io_tx_param(io, 0xB7, (uint8_t[]){0x00, 0x47, 0x00, 0x6F}, 4);
     esp_lcd_panel_io_tx_param(io, 0xBB, (uint8_t[]){0x1C, 0x1A, 0x55, 0x73, 0x63, 0xF0}, 6);
@@ -71,20 +72,19 @@ static esp_err_t panel_jd9853_init(esp_lcd_panel_t *panel) {
     esp_lcd_panel_io_tx_param(io, 0xC2, (uint8_t[]){0x06, 0x3A, 0xE7}, 3);
     esp_lcd_panel_io_tx_param(io, 0xC4, (uint8_t[]){0x72, 0x12}, 2);
     esp_lcd_panel_io_tx_param(io, 0xBE, (uint8_t[]){0x00}, 1);
-    esp_lcd_panel_io_tx_param(io, 0xDE, (uint8_t[]){0x02}, 1);
-    esp_lcd_panel_io_tx_param(io, 0xE5, (uint8_t[]){0x00, 0x02, 0x00}, 3);
-    esp_lcd_panel_io_tx_param(io, 0xE5, (uint8_t[]){0x01, 0x02, 0x00}, 3);
     esp_lcd_panel_io_tx_param(io, 0xDE, (uint8_t[]){0x00}, 1);
     esp_lcd_panel_io_tx_param(io, 0x35, (uint8_t[]){0x00}, 1);
-    esp_lcd_panel_io_tx_param(io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
-    esp_lcd_panel_io_tx_param(io, LCD_CMD_COLMOD, (uint8_t[]){jd->colmod_val}, 1);
-    esp_lcd_panel_io_tx_param(io, 0x2A, (uint8_t[]){0x00, 0x22, 0x00, 0xCD}, 4);
+    esp_lcd_panel_io_tx_param(io, 0x3A, (uint8_t[]){0x55}, 1);
+    esp_lcd_panel_io_tx_param(io, 0x2A, (uint8_t[]){0x00, 0x18, 0x01, 0x07}, 4);
     esp_lcd_panel_io_tx_param(io, 0x2B, (uint8_t[]){0x00, 0x00, 0x01, 0x27}, 4);
+    esp_lcd_panel_io_tx_param(io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     esp_lcd_panel_io_tx_param(io, LCD_CMD_SLPOUT, NULL, 0);
     vTaskDelay(pdMS_TO_TICKS(120));
     esp_lcd_panel_io_tx_param(io, LCD_CMD_DISPON, NULL, 0);
+    vTaskDelay(pdMS_TO_TICKS(20));
     return ESP_OK;
 }
+
 
 static esp_err_t panel_jd9853_draw_bitmap(esp_lcd_panel_t *panel, int x_start, int y_start, int x_end, int y_end, const void *color_data) {
     jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
