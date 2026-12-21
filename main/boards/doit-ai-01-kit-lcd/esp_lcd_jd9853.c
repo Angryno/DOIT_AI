@@ -12,7 +12,7 @@
 #include "esp_check.h"
 #include "esp_lcd_jd9853.h"
 
-static const char *TAG = "jd9853";
+static const char *TAG = "JD9853";
 
 typedef struct {
     int cmd;
@@ -57,8 +57,6 @@ static const jd9853_lcd_init_cmd_t vendor_specific_init_default[] = {
     {0xE5, (uint8_t[]){0x00, 0x02, 0x00}, 3, 0},
     {0xE5, (uint8_t[]){0x01, 0x02, 0x00}, 3, 0},
     {0xDE, (uint8_t[]){0x00}, 1, 0},
-    {0x11, NULL, 0, 120},
-    {0x29, NULL, 0, 20},
 };
 
 static esp_err_t panel_jd9853_del(esp_lcd_panel_t *panel) {
@@ -99,6 +97,10 @@ static esp_err_t panel_jd9853_init(esp_lcd_panel_t *panel) {
     }
     esp_lcd_panel_io_tx_param(io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     esp_lcd_panel_io_tx_param(io, LCD_CMD_COLMOD, (uint8_t[]){jd->colmod_val}, 1);
+    esp_lcd_panel_io_tx_param(io, LCD_CMD_SLPOUT, NULL, 0);
+    vTaskDelay(pdMS_TO_TICKS(120));
+    esp_lcd_panel_io_tx_param(io, LCD_CMD_DISPON, NULL, 0);
+    vTaskDelay(pdMS_TO_TICKS(20));
     return ESP_OK;
 }
 
@@ -194,6 +196,7 @@ esp_err_t esp_lcd_new_panel_jd9853(const esp_lcd_panel_io_handle_t io, const esp
     *ret_panel = &(jd->base);
     return ESP_OK;
 }
+
 
 
 
