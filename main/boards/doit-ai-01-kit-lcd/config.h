@@ -12,7 +12,7 @@
 #define CODEC_TX_GPIO           GPIO_NUM_21
 #define CODEC_RX_GPIO           GPIO_NUM_20
 
-// Дисплей JD9853 (240x296, сдвиг 24 по горизонтали)
+// Дисплей JD9853 (240x296, сдвиг 24 по X)
 #define DISPLAY_BACKLIGHT_PIN   GPIO_NUM_5
 #define DISPLAY_MOSI_PIN        GPIO_NUM_1
 #define DISPLAY_CLK_PIN         GPIO_NUM_3
@@ -33,6 +33,9 @@
 
 // Батарея
 #define BATTERY_ADC_PIN         GPIO_NUM_7
+
+#endif // _BOARD_CONFIG_H_
+
 
 #endif // _BOARD_CONFIG_H_
 
