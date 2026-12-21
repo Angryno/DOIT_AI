@@ -103,10 +103,20 @@ static esp_err_t panel_jd9853_invert_color(esp_lcd_panel_t *panel, bool invert_c
 }
 
 static esp_err_t panel_jd9853_mirror(esp_lcd_panel_t *panel, bool mirror_x, bool mirror_y) {
+    jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
+    if (mirror_x) jd->madctl_val |= LCD_CMD_MX_BIT;
+    else jd->madctl_val &= ~LCD_CMD_MX_BIT;
+    if (mirror_y) jd->madctl_val |= LCD_CMD_MY_BIT;
+    else jd->madctl_val &= ~LCD_CMD_MY_BIT;
+    esp_lcd_panel_io_tx_param(jd->io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     return ESP_OK;
 }
 
 static esp_err_t panel_jd9853_swap_xy(esp_lcd_panel_t *panel, bool swap_axes) {
+    jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
+    if (swap_axes) jd->madctl_val |= LCD_CMD_MV_BIT;
+    else jd->madctl_val &= ~LCD_CMD_MV_BIT;
+    esp_lcd_panel_io_tx_param(jd->io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     return ESP_OK;
 }
 
@@ -155,4 +165,5 @@ esp_err_t esp_lcd_new_panel_jd9853(const esp_lcd_panel_io_handle_t io, const esp
     *ret_panel = &(jd->base);
     return ESP_OK;
 }
+
 
