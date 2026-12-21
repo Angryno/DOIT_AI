@@ -39,7 +39,7 @@ static esp_err_t panel_jd9853_reset(esp_lcd_panel_t *panel) {
     jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
     if (jd->reset_gpio_num >= 0) {
         gpio_set_level(jd->reset_gpio_num, jd->reset_level);
-        vTaskDelay(pdMS_TO_TICKS(10));
+        vTaskDelay(pdMS_TO_TICKS(20));
         gpio_set_level(jd->reset_gpio_num, !jd->reset_level);
         vTaskDelay(pdMS_TO_TICKS(120));
     } else {
@@ -82,8 +82,6 @@ static esp_err_t panel_jd9853_init(esp_lcd_panel_t *panel) {
     return ESP_OK;
 }
 
-
-
 static esp_err_t panel_jd9853_draw_bitmap(esp_lcd_panel_t *panel, int x_start, int y_start, int x_end, int y_end, const void *color_data) {
     jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
     x_start += jd->x_gap;
@@ -105,20 +103,10 @@ static esp_err_t panel_jd9853_invert_color(esp_lcd_panel_t *panel, bool invert_c
 }
 
 static esp_err_t panel_jd9853_mirror(esp_lcd_panel_t *panel, bool mirror_x, bool mirror_y) {
-    jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
-    if (mirror_x) jd->madctl_val |= LCD_CMD_MX_BIT;
-    else jd->madctl_val &= ~LCD_CMD_MX_BIT;
-    if (mirror_y) jd->madctl_val |= LCD_CMD_MY_BIT;
-    else jd->madctl_val &= ~LCD_CMD_MY_BIT;
-    esp_lcd_panel_io_tx_param(jd->io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     return ESP_OK;
 }
 
 static esp_err_t panel_jd9853_swap_xy(esp_lcd_panel_t *panel, bool swap_axes) {
-    jd9853_panel_t *jd = __containerof(panel, jd9853_panel_t, base);
-    if (swap_axes) jd->madctl_val |= LCD_CMD_MV_BIT;
-    else jd->madctl_val &= ~LCD_CMD_MV_BIT;
-    esp_lcd_panel_io_tx_param(jd->io, LCD_CMD_MADCTL, (uint8_t[]){jd->madctl_val}, 1);
     return ESP_OK;
 }
 
@@ -167,3 +155,4 @@ esp_err_t esp_lcd_new_panel_jd9853(const esp_lcd_panel_io_handle_t io, const esp
     *ret_panel = &(jd->base);
     return ESP_OK;
 }
+
