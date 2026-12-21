@@ -147,8 +147,7 @@ public:
         gpio_set_direction(DISPLAY_BACKLIGHT_PIN, GPIO_MODE_OUTPUT);
         gpio_set_level(DISPLAY_BACKLIGHT_PIN, 1);
 
-        GetBacklight()->RestoreBrightness();
-        GetBacklight()->SetBrightness(100);
+
 
 
         audio_codec.OnWakeUp([this](const std::string& command) {
