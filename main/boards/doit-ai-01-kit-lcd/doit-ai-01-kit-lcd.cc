@@ -131,8 +131,6 @@ private:
                                     });
     }
 
-
-
 public:
     CustomBoard() :
         boot_button_(BOOT_BUTTON_GPIO),
@@ -146,9 +144,6 @@ public:
         gpio_reset_pin(DISPLAY_BACKLIGHT_PIN);
         gpio_set_direction(DISPLAY_BACKLIGHT_PIN, GPIO_MODE_OUTPUT);
         gpio_set_level(DISPLAY_BACKLIGHT_PIN, 1);
-
-
-
 
         audio_codec.OnWakeUp([this](const std::string& command) {
             if (command == std::string(vb6824_get_wakeup_word()) || command == "jarvis" || command == "Jarvis") {
@@ -170,13 +165,10 @@ public:
     }
 
     virtual Backlight* GetBacklight() override {
-        if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {
-            static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
-            return &backlight;
-        }
         return nullptr;
     }
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
