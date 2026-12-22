@@ -211,7 +211,7 @@ public:
         if (pct > 100) pct = 100;
 
         level = pct;
-        charging = (avg > 2790);
+        charging = (avg > 2740);
         discharging = !charging;
         return true;
     }
