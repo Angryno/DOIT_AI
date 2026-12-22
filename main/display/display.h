@@ -47,6 +47,7 @@ protected:
     lv_obj_t *status_label_ = nullptr;
     lv_obj_t *notification_label_ = nullptr;
     lv_obj_t *mute_label_ = nullptr;
+    lv_obj_t *battery_pct_label_ = nullptr;
     lv_obj_t *battery_label_ = nullptr;
     lv_obj_t* chat_message_label_ = nullptr;
     lv_obj_t* low_battery_popup_ = nullptr;
@@ -90,3 +91,4 @@ private:
 };
 
 #endif
+
