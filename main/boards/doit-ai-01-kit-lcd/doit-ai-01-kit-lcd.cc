@@ -21,8 +21,8 @@
 
 #define TAG "CustomBoard"
 
-LV_FONT_DECLARE(font_puhui_14_1);
-LV_FONT_DECLARE(font_awesome_14_1);
+LV_FONT_DECLARE(font_puhui_16_4);
+LV_FONT_DECLARE(font_awesome_16_4);
 
 class CustomBoard : public WifiBoard {
 private:
@@ -144,8 +144,8 @@ private:
         display = new SpiLcdDisplay(panel_io, panel,
                                     DISPLAY_WIDTH, DISPLAY_HEIGHT, 0, 0, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY,
                                     {
-                                        .text_font = &font_puhui_14_1,
-                                        .icon_font = &font_awesome_14_1,
+                                        .text_font = &font_puhui_16_4,
+                                        .icon_font = &font_awesome_16_4,
                                         .emoji_font = font_emoji_64_init(),
                                     });
     }
@@ -218,6 +218,7 @@ public:
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
