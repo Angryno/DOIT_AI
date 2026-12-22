@@ -15,7 +15,6 @@
 #define TAG "Display"
 
 Display::Display() {
-    // Notification timer
     esp_timer_create_args_t notification_timer_args = {
         .callback = [](void *arg) {
             Display *display = static_cast<Display*>(arg);
@@ -30,7 +29,6 @@ Display::Display() {
     };
     ESP_ERROR_CHECK(esp_timer_create(&notification_timer_args, &notification_timer_));
 
-    // Create a power management lock
     auto ret = esp_pm_lock_create(ESP_PM_APB_FREQ_MAX, 0, "display_update", &pm_lock_);
     if (ret == ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGI(TAG, "Power management not supported");
@@ -50,6 +48,9 @@ Display::~Display() {
         lv_obj_del(notification_label_);
         lv_obj_del(status_label_);
         lv_obj_del(mute_label_);
+        if (battery_pct_label_ != nullptr) {
+            lv_obj_del(battery_pct_label_);
+        }
         lv_obj_del(battery_label_);
         lv_obj_del(emotion_label_);
     }
@@ -95,7 +96,6 @@ void Display::UpdateStatusBar(bool update_all) {
     auto& board = Board::GetInstance();
     auto codec = board.GetAudioCodec();
 
-    // Update mute icon
     {
         DisplayLockGuard lock(this);
         if (mute_label_ == nullptr) {
@@ -111,14 +111,13 @@ void Display::UpdateStatusBar(bool update_all) {
         }
     }
 
-    // Update time
     if (app.GetDeviceState() == kDeviceStateIdle) {
         if (last_status_update_time_ + std::chrono::seconds(10) < std::chrono::system_clock::now()) {
             time_t now = time(NULL);
             struct tm* tm = localtime(&now);
             if (tm->tm_year >= 2025 - 1900) {
                 char time_str[16];
-                strftime(time_str, sizeof(time_str), "%H:%M  ", tm);
+                strftime(time_str, sizeof(time_str), "%H:%M", tm);
                 SetStatus(time_str);
             } else {
                 ESP_LOGW(TAG, "System time is not set, tm_year: %d", tm->tm_year);
@@ -127,25 +126,38 @@ void Display::UpdateStatusBar(bool update_all) {
     }
 
     esp_pm_lock_acquire(pm_lock_);
-    // Обновление процента заряда батареи
     int battery_level;
     bool charging, discharging;
     const char* icon = nullptr;
     if (board.GetBatteryLevel(battery_level, charging, discharging)) {
-        char bat_text[16];
         if (charging) {
-            snprintf(bat_text, sizeof(bat_text), "+%d%%", battery_level);
+            icon = FONT_AWESOME_BATTERY_CHARGING;
         } else {
-            snprintf(bat_text, sizeof(bat_text), "%d%%", battery_level);
+            const char* levels[] = {
+                FONT_AWESOME_BATTERY_EMPTY, // 0-19%
+                FONT_AWESOME_BATTERY_1,    // 20-39%
+                FONT_AWESOME_BATTERY_2,    // 40-59%
+                FONT_AWESOME_BATTERY_3,    // 60-79%
+                FONT_AWESOME_BATTERY_FULL, // 80-99%
+                FONT_AWESOME_BATTERY_FULL, // 100%
+            };
+            icon = levels[battery_level / 20];
         }
 
+        char bat_text[16];
+        snprintf(bat_text, sizeof(bat_text), "%d%% ", battery_level);
+
         DisplayLockGuard lock(this);
-        if (battery_label_ != nullptr) {
-            lv_label_set_text(battery_label_, bat_text);
+        if (battery_pct_label_ != nullptr) {
+            lv_label_set_text(battery_pct_label_, bat_text);
+        }
+        if (battery_label_ != nullptr && battery_icon_ != icon) {
+            battery_icon_ = icon;
+            lv_label_set_text(battery_label_, battery_icon_);
         }
 
         if (low_battery_popup_ != nullptr) {
-            if (battery_level <= 15 && discharging) {
+            if (strcmp(icon, FONT_AWESOME_BATTERY_EMPTY) == 0 && discharging) {
                 if (lv_obj_has_flag(low_battery_popup_, LV_OBJ_FLAG_HIDDEN)) {
                     lv_obj_clear_flag(low_battery_popup_, LV_OBJ_FLAG_HIDDEN);
                     app.PlaySound(Lang::Sounds::P3_LOW_BATTERY);
@@ -158,7 +170,6 @@ void Display::UpdateStatusBar(bool update_all) {
         }
     }
 
-    // 每 10 秒更新一次网络图标
     static int seconds_counter = 0;
     if (update_all || seconds_counter++ % 10 == 0) {
         auto device_state = Application::GetInstance().GetDeviceState();
@@ -181,7 +192,6 @@ void Display::UpdateStatusBar(bool update_all) {
 
     esp_pm_lock_release(pm_lock_);
 }
-
 
 void Display::SetEmotion(const char* emotion) {
     struct Emotion {
@@ -246,7 +256,20 @@ void Display::SetChatMessage(const char* role, const char* content) {
     if (chat_message_label_ == nullptr) {
         return;
     }
-    lv_label_set_text(chat_message_label_, content);
+    std::string clean_text(content);
+    auto replace_all = [&](const std::string& from, const std::string& to) {
+        size_t pos = 0;
+        while ((pos = clean_text.find(from, pos)) != std::string::npos) {
+            clean_text.replace(pos, from.length(), to);
+            pos += to.length();
+        }
+    };
+    replace_all("\xE2\x80\x94", "-");
+    replace_all("\xE2\x80\x93", "-");
+    replace_all("\xC2\xAB", "\"");
+    replace_all("\xC2\xBB", "\"");
+    replace_all("\xE2\x80\xA6", "...");
+    lv_label_set_text(chat_message_label_, clean_text.c_str());
 }
 
 void Display::SetTheme(const std::string& theme_name) {
@@ -264,4 +287,5 @@ void Display::ShowStandbyScreen(bool show) {
         SetEmotion("neutral");
     }
 }
+
 
