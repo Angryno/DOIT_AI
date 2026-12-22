@@ -42,8 +42,8 @@ private:
                 .atten = ADC_ATTEN_DB_12,
                 .bitwidth = ADC_BITWIDTH_DEFAULT,
             };
-            // GPIO 7 на ESP32-C3 — это ADC1_CHANNEL_6
-            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_6, &config);
+            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_4, &config); // GPIO 4
+            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_6, &config); // GPIO 7
         }
     }
 
@@ -195,21 +195,23 @@ public:
         if (adc_handle_ == nullptr) {
             return false;
         }
-        int sum = 0;
-        for (int i = 0; i < 8; i++) {
-            int raw = 0;
-            if (adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &raw) == ESP_OK) {
-                sum += raw;
-            }
-        }
-        int avg = sum / 8;
-        // Калибровка из заводского дампа: 2240 (3.3V) = 0%, 2796 (4.12V) = 100%
-        int pct = (avg - 2240) * 100 / (2796 - 2240);
+        int r4a = 0, r4b = 0, r6a = 0, r6b = 0;
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_4, &r4a);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_4, &r4b);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &r6a);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &r6b);
+
+        int avg4 = (r4a + r4b) / 2;
+        int avg6 = (r6a + r6b) / 2;
+        ESP_LOGI(TAG, "ADC ch4(GPIO4)=%d, ch6(GPIO7)=%d", avg4, avg6);
+
+        int avg = (avg6 > 1500 && avg6 < 3300) ? avg6 : avg4;
+        int pct = (avg - 2100) * 100 / (2780 - 2100);
         if (pct < 0) pct = 0;
         if (pct > 100) pct = 100;
 
         level = pct;
-        charging = (avg > 2820);
+        charging = (avg > 2800);
         discharging = !charging;
         return true;
     }
