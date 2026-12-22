@@ -1,193 +1,129 @@
-# ESP32-C3(C2)+VB6824 x 小智 AI 
+# DOIT AI-01-Kit LCD (ESP32-C3 + JD9853 296×240 + VB6824) — Custom Open Firmware
 
-- 首先致谢虾哥的开源项目：https://github.com/78/xiaozhi-esp32
-- 其次致谢：https://github.com/xinnan-tech/xiaozhi-esp32-server
+**English** | **[Русский](#русский)**
 
-## 项目简介
+---
 
-👉 [视频介绍【bilibili】](https://www.bilibili.com/video/BV1icXPYVEMN/)
+## English
 
-👉 [人类：给 AI 装摄像头 vs AI：当场发现主人三天没洗头【bilibili】](https://www.bilibili.com/video/BV1bpjgzKEhd/)
+Open-source firmware build for the **DOIT AI-01-Kit LCD** voice assistant robot (based on **XiaoZhi AI**, **ESP32-C3**, **Jadard JD9853** 296×240 SPI display, and **VB6824** offline wake-word audio codec).
 
-👉 [AI-01模组使用手册](docs/AI-01_使用手册.pdf)
+### Gallery
 
-👉 [在线下载固件](https://xiaozhi.doit.am/)
+<p align="center">
+  <img src="images/front_side.JPG" width="220" alt="Front Side" />
+  <img src="images/robot-ui.JPG" width="220" alt="Display UI" />
+  <img src="images/back_side.JPG" width="220" alt="Back Side" />
+  <img src="images/robot-pcb.JPG" width="220" alt="Internal PCB" />
+</p>
 
-👉 [开发板生产资料](docs/开发板生产资料AI-01-DevKit-v1.1.zip)
+### Key Improvements in This Fork
 
-👉 [四博Blufi蓝牙配网小智，全小程序操作](https://www.bilibili.com/video/BV1PUTKz8EA7?vd_source=f5bb36b692814a666a5a5d7ea3d5ecad)
+* **Full JD9853 Display Support (`296×240`, landscape):** Reverse-engineered factory initialization registers, exact pinout (`DC = GPIO 0`, `CS = GPIO 11`, `BL = GPIO 5`), and hardware X-offset (`24 px`).
+* **Rounded Bezel UI Calibration:** Status bar horizontal padding (`30 px`) adjusted so the Wi-Fi icon and battery indicator fit cleanly inside the rounded enclosure window.
+* **Enhanced UI & Typography:** 1.5× scaled central emoji (`384` scale factor), `font_puhui_16_4` font, and automatic substitution of unsupported punctuation characters (`—`, `–`, `«`, `»`, `…`) so Cyrillic and Latin subtitles render without missing-glyph boxes.
+* **Battery Percentage & Charging Icon:** Real-time battery percentage (`%`) displayed next to the battery icon with automatic charging indicator (`⚡`) via `GPIO 7` / `GPIO 4` ADC voltage divider.
+* **Smooth Audio on Single-Core ESP32-C3:** Optimized LVGL refresh timer (`100 ms`) to eliminate audio stuttering during simultaneous speech synthesis and animation rendering.
+* **Dual-Language Prebuilt Binaries:** Automated GitHub Actions workflow builds both **English (`EN`)** and **Chinese (`ZH`)** UI firmware images.
 
-特色：
+### Hardware Pinout (`doit-ai-01-kit-lcd`)
 
-1. VB6824 作为AI语音芯片负责语音打断唤醒和离线语音识别，同时负责录音+音频播放;ESP32-C3(C2)芯片负责接入在线大模型+CozyLife APP。
-2. VB6824 UART TX输出降噪后的高信噪比的录音，接到ESP32-C3(C2)芯片UART RX，RX收到的数字音频发给在线大模型。
-3. VB6824 从DAC处，做回声信号的采集，接入到PA0/PA1（LINEIN）作为AEC的回采信号。
-4. VB6824 语音识别后把识别结果通过UART TX发给ESP32-C3(C2)芯片。
+| Component | Signal | GPIO | Notes |
+| :--- | :--- | :---: | :--- |
+| **Display (JD9853)** | `MOSI` (SDA) | `GPIO 1` | SPI2 Host |
+| **Display (JD9853)** | `CLK` (SCL) | `GPIO 3` | SPI2 Host (`40 MHz`) |
+| **Display (JD9853)** | `CS` | `GPIO 11` | Chip Select |
+| **Display (JD9853)** | `DC` | `GPIO 0` | Data / Command |
+| **Display (JD9853)** | `RST` | `GPIO 2` | Hardware Reset |
+| **Display (JD9853)** | `BL` | `GPIO 5` | PWM Backlight |
+| **Audio Codec (VB6824)** | `TX` | `GPIO 21` | UART Audio / Wake-Word |
+| **Audio Codec (VB6824)** | `RX` | `GPIO 20` | UART Audio / Wake-Word |
+| **Buttons** | `BOOT / Action` | `GPIO 6` | Click: Chat / 3x: Reset Wi-Fi |
+| **Buttons** | `Volume Up` | `GPIO 8` | Click: +10% / Hold: 100% |
+| **Buttons** | `Volume Down` | `GPIO 9` | Click: -10% / Hold: Mute |
+| **Power / Battery** | `ADC Divider` | `GPIO 7` (`GPIO 4`) | `ADC1_CH6` / `ADC1_CH4` |
 
+### Quick Flash via Browser (No Tools Required)
 
+1. Download the precompiled binary from the **[Releases](https://github.com)** page:
+   * `merged-binary-EN.bin` — English UI & voice prompts *(recommended)*
+   * `merged-binary-ZH.bin` — Chinese UI & voice prompts
+2. Connect the robot to your computer via USB-C cable.
+3. Open **[ESPHome Web](https://esphome.io)** in Google Chrome or Microsoft Edge.
+4. Click **Connect**, select the serial port (`USB JTAG/serial debug unit`), click **Install**, choose the downloaded `.bin` file, and wait until flashing completes.
 
-已实现功能
+### Wi-Fi & Cloud Setup (`xiaozhi.me` / Home Assistant)
 
-- Wi-Fi / ML307 Cat.1 4G
-- 离线语音唤醒 [ESP-SR](https://github.com/espressif/esp-sr)
-- 支持两种通信协议（[Websocket](docs/websocket.md) 或 MQTT+UDP）
-- 采用 OPUS 音频编解码
-- 基于流式 ASR + LLM + TTS 架构的语音交互
-- 声纹识别，识别当前说话人的身份 [3D Speaker](https://github.com/modelscope/3D-Speaker)
-- OLED / LCD 显示屏，支持表情显示
-- 电量显示与电源管理
-- 支持多语言（中文、英文、日文）
-- 支持 ESP32-C3、ESP32-S3、ESP32-P4 芯片平台
-- 通过设备端 MCP 实现设备控制（音量、灯光、电机、GPIO 等）
-- 通过云端 MCP 扩展大模型能力（智能家居控制、PC桌面操作、知识搜索、邮件收发等）
-- 支持使用小程序配网，自动添加设备码，完全兼容 xiaozhi-esp32-server
+1. After rebooting, connect your phone or PC to the robot's Wi-Fi hotspot: **`Xiaozhi-CAED`**.
+2. Open **`http://192.168.4.1`** in your browser, select your home Wi-Fi network, enter the password, and click **Connect** *(leave the OTA URL field empty)*.
+3. Once connected, the screen will display a **6-digit activation code**.
+4. Log in to **[xiaozhi.me](https://xiaozhi.me)**, click **Add Device**, enter the 6-digit code, select your preferred assistant language (English, Russian, Chinese, etc.), and optionally link **Home Assistant** via MCP.
+5. **Voice Wake-Word:** Say *"Ni hao Xiaotu"* (`你好小兔`) or press the main button (`GPIO 6`) to start a conversation.
 
-## 小程序
-* ![小程序码](docs/sibo_mini_program.png.png)
+> **Note for Other Boards:** The hardware drivers (`esp_lcd_jd9853`) are isolated inside `main/boards/doit-ai-01-kit-lcd/`. Shared UI tweaks (`30 px` status bar padding and `1.5×` emoji scale) are located in `main/display/lcd_display.cc`.
 
+---
 
-## 软件部分
-* ESP-IDF需要在5.4以上，推荐版本为5.4，参考[官方指南](https://docs.espressif.com/projects/esp-idf/zh_CN/latest/esp32c2/get-started/index.html)
-* 如果使用board是doit-ai-c5-kit-lcd，请使用ESP-IDF5.5以上版本
-* 编译
-    ```
-    // 热点配网
-    idf.py @main/boards/doit-ai-01-kit/build.cfg build   
-    // 小程序配网
-    idf.py @main/boards/doit-ai-01-kit/build_blufi.cfg build   
-    or
-    idf.py set-target esp32c2
-    idf.py menuconfig
-    // Xiaozhi Assistant ---> Board Type ---> Doit-AI-01-Kit    
-    idf.py build
-    ```
-    下载项目: git clone 项目地址
+## Русский
 
-    编译指令：idf.py @main/boards/doit-ai-c5-kit-lcd/build.cfg build 
+Открытая кастомная прошивка для голосового AI-робота **DOIT AI-01-Kit LCD** (на базе **XiaoZhi AI**, микроконтроллера **ESP32-C3**, SPI-дисплея **Jadard JD9853** 296×240 и аппаратного голосового кодека **VB6824**).
 
-    AEC配置：使用idf.py menuconfig ,然后选择xiaozhi Assistant->enable device-side AEC,打开就可以实现直接打断。
+### Фотографии устройства
 
-### 下载说明
-可使用[配套的下载器](https://item.taobao.com/item.htm?id=903237380382&skuId=5947883431059&spm=a1z10.5-c-s.w4002-21590874298.11.126342baEAq94S)或普通的TTL(USB转串口)
-#### 接线指导
+<p align="center">
+  <img src="images/front_side.JPG" width="220" alt="Вид спереди" />
+  <img src="images/robot-ui.JPG" width="220" alt="Интерфейс экрана" />
+  <img src="images/back_side.JPG" width="220" alt="Вид сзади" />
+  <img src="images/robot-pcb.JPG" width="220" alt="Плата внутри" />
+</p>
 
-##### 下载器
-| AI-01开发板     | 下载器 |
-| --------- | -------- |
-| TX        | RX       |
-| RX        | TX       |
-| IO9       | BOOT     |
-| EN        | EN       |
-| 5V        | 5V       |
-| GND       | GND      |
+### Что доработано в этой версии
 
-##### 普通TTL
-| AI-01开发板     | TTL(USB转串口) |
-| --------- | -------- |
-| TX        | RX       |
-| RX        | TX       |
-| 3V3       | 3V3      |
-| GND       | GND      |
+* **Полная поддержка дисплея JD9853 (`296×240`, альбомная ориентация):** извлечены оригинальные заводские регистры инициализации матрицы, восстановлена точная распиновка (`DC = GPIO 0`, `CS = GPIO 11`, `BL = GPIO 5`) и аппаратный сдвиг экрана по X (`24 px`).
+* **Адаптация под скруглённую рамку корпуса:** добавлены боковые отступы статус-бара (`30 px`), благодаря чему иконка Wi-Fi слева и индикатор батареи справа полностью видны и не перекрываются бортиками корпуса.
+* **Крупный смайлик и чистая типографика:** центральный смайлик увеличен в **1.5 раза** (`384`), подключён полный шрифт `font_puhui_16_4` и добавлена автоматическая замена редких символов (`—`, `–`, `«`, `»`, `…`), чтобы русские и английские субтитры отображались без пустых квадратиков.
+* **Процент заряда батареи и молния зарядки:** в правом верхнем углу отображаются точные проценты заряда (`%`) рядом с иконкой аккумулятора и символом зарядки (`⚡`) по данным АЦП (`GPIO 7` / `GPIO 4`).
+* **Плавный звук без заиканий:** оптимизирован период обновления LVGL (`100 мс`), что полностью убирает заикания голоса на одноядерном ESP32-C3 при одновременной отрисовке анимации и субтитров.
+* **Готовые сборки на двух языках:** GitHub Actions автоматически собирает прошивки с **английским (`EN`)** и **китайским (`ZH`)** интерфейсом экрана.
 
-## 下载步骤
-- 准备
-    - 下载器
-        1. 下载器接入电脑即可
-    - 普通TTL
-        1. AI-01开发板和TTL都断开电脑的连接
-        2. 先按住AI-01开发板按键，再把TTL接入电脑，AI-01开发板USB口不要接
-- 下载
-    - 网页下载    
-        1. 浏览器访问https://xiaozhi.doit.am, 并选择四博智联小智AI-01智能体    
-        2. 点击烧录，进入烧录界面     
-        3. 点击连接，选择弹窗的设备，点击连接    
-        4. 点击烧录，等待烧录完成    
-    - IDF下载    
-        1. idf.py flash   
+### Распиновка платы (`doit-ai-01-kit-lcd`)
 
-## 硬件部分
+| Узел | Сигнал | Пин ESP32-C3 | Примечание |
+| :--- | :--- | :---: | :--- |
+| **Дисплей (JD9853)** | `MOSI` (SDA) | `GPIO 1` | Шина SPI2 |
+| **Дисплей (JD9853)** | `CLK` (SCL) | `GPIO 3` | Шина SPI2 (`40 МГц`) |
+| **Дисплей (JD9853)** | `CS` | `GPIO 11` | Выбор чипа |
+| **Дисплей (JD9853)** | `DC` | `GPIO 0` | Данные / Команда |
+| **Дисплей (JD9853)** | `RST` | `GPIO 2` | Аппаратный сброс |
+| **Дисплей (JD9853)** | `BL` | `GPIO 5` | ШИМ-подсветка |
+| **Аудиокодек (VB6824)** | `TX` | `GPIO 21` | UART аудио и активация голосом |
+| **Аудиокодек (VB6824)** | `RX` | `GPIO 20` | UART аудио и активация голосом |
+| **Кнопки** | `BOOT / Действие` | `GPIO 6` | Нажатие: диалог / 3×: сброс Wi-Fi |
+| **Кнопки** | `Громкость +` | `GPIO 8` | Нажатие: +10% / Удержание: 100% |
+| **Кнопки** | `Громкость -` | `GPIO 9` | Нажатие: -10% / Удержание: без звука |
+| **Питание / Батарея** | `Делитель АЦП` | `GPIO 7` (`GPIO 4`) | `ADC1_CH6` / `ADC1_CH4` |
 
-![模组实物](docs/模组实物图.png)
+### Быстрая прошивка через браузер (без установки программ)
 
-![模组引脚分布图](docs/模组引脚分布图.png)
+1. Скачайте готовый файл прошивки со страницы **[Releases](https://github.com)**:
+   * `merged-binary-EN.bin` — интерфейс экрана и системные подсказки на английском *(рекомендуется)*
+   * `merged-binary-ZH.bin` — интерфейс экрана на китайском
+2. Подключите робота к компьютеру кабелем USB-C.
+3. Откройте **[ESPHome Web](https://esphome.io)** в браузере Google Chrome или Microsoft Edge.
+4. Нажмите **Connect**, выберите COM-порт устройства (`USB JTAG/serial debug unit`), нажмите **Install**, укажите скачанный `.bin` файл и дождитесь окончания прошивки.
 
-![模组原理图](docs/模组原理图.png)
+### Подключение к Wi-Fi, `xiaozhi.me` и Home Assistant
 
-## 离线唤醒词
-### 唤醒词
-| 中文唤醒词           | 英文唤醒词         |
-| ------------------ | ---------------- |
-| 你好小智            |                  |
-| 小艾小艾(需升级支持) | Hey Alice(需升级支持) |
+1. После перезагрузки подключитесь с телефона или компьютера к Wi-Fi сети робота: **`Xiaozhi-CAED`**.
+2. Откройте в браузере **`http://192.168.4.1`**, выберите свою домашнюю сеть Wi-Fi, введите пароль и нажмите **Connect** *(поле OTA URL оставьте пустым)*.
+3. После подключения к сети на экране появится **6-значный код активации**.
+4. Зайдите в личный кабинет **[xiaozhi.me](https://xiaozhi.me)**, нажмите **Добавить устройство**, введите 6-значный код, выберите **русский язык** общения и при необходимости подключите **Home Assistant** через раздел MCP.
+5. **Голосовая активация:** скажите *«Ни хао Сяоту»* (`你好小兔`) или нажмите основную кнопку (`GPIO 6`), чтобы начать диалог.
 
-👉 [新手烧录固件教程](https://ccnphfhqs21z.feishu.cn/wiki/Zpz4wXBtdimBrLk25WdcXzxcnNS)
+> **Примечание для владельцев других плат:** драйвер дисплея (`esp_lcd_jd9853`) полностью изолирован в папке `main/boards/doit-ai-01-kit-lcd/`. Общие настройки интерфейса (отступы статус-бара `30 px` и масштаб смайлика `1.5×`) находятся в `main/display/lcd_display.cc`.
+---
 
-### 机器人
+### Credits / Благодарности
+* Based on **[XiaoZhi ESP32](https://github.com)** and **[SmartArduino/DOIT_AI](https://github.com)**.
+* Hardware reverse-engineering, display calibration, UI & battery adaptation by **[@Angryno](https://github.com)** with AI assistance from **Google Gemini**.
 
-| 中文指令           | 英文指令         |
-| ------------------ | ---------------- |
-| 再见/不聊了        | Peace out        |
-| 站起来/站立        | Stand up         |
-| 坐下               | Sit down         |
-| 趴下               | Get down         |
-| 转个圈             | Turn around      |
-| 打个滚             | Roll over        |
-| 去尿尿/尿尿去      | Go pee-pee       |
-| 去睡觉/睡觉去      | Go to sleep      |
-| 装死               | Play dead        |
-| 秀一个/跳个舞/跳舞 | Show time        |
-| 来个绝活           | Do stunts        |
-| 倒立旋转           | Handstand spin   |
-| 前进               | Move forward     |
-| 后退               | Move backward    |
-| 左转/向左转        | Turn left        |
-| 右转/向右转        | Turn Right       |
-| 过来               | Come here        |
-| 走开/滚开/滚蛋     | Go away          |
-| 匍匐前进           | Crawling forward |
-| 滑步               | Sliding step     |
-| 我讨厌你           | I hate you       |
-
-### 灯光
-
-| 中文指令 | 英文指令             |
-| -------- | -------------------- |
-| 打开灯光 | Turn On The Light    |
-| 关闭灯光 | Switch Off The Light |
-| 调亮灯光 | Brighten The Light   |
-| 调暗灯光 | Dim The Light        |
-| 七彩模式 | Colorful Mode        |
-| 音乐模式 | Music Mode           |
-| 白色灯光 | White Light          |
-| 黄色灯光 | Yellow Light         |
-| 自然灯光 | Natural Light        |
-| 红色灯光 | Red Light            |
-| 绿色灯光 | Green Light          |
-| 蓝色灯光 | Blue Light           |
-| 橙色灯光 | Orange Light         |
-| 青色灯光 | Cyan Light           |
-| 紫色灯光 | Purple Light         |
-|||
-### 音乐
-
-| 中文指令 | 英文指令      |
-| -------- | ------------- |
-| 播放音乐 | Play music    |
-| 暂停播放 | Pause playing |
-| 停止播放 | Stop playing  |
-| 上一首   | Previous song |
-| 下一首   | Next song     |
-
-### 配网
-
-| 中文指令 | 英文指令      |
-| -------- | ------------- |
-| 开始配网 | Start pairing |
-| 停止配网 | Stop pairing  |
-
-## 更多问题
-
-技术支持微信：andy433928
-
-模组购买链接：https://item.taobao.com/item.htm?id=901004417223
-开发板购买链接：https://item.taobao.com/item.htm?ft=t&id=903237380382
