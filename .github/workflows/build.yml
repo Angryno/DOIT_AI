@@ -8,13 +8,25 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - lang: EN
+            config_opt: "CONFIG_LANGUAGE_EN_US=y"
+          - lang: ZH
+            config_opt: "CONFIG_LANGUAGE_ZH_CN=y"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Build ESP32-C3 Firmware
+      - name: Set build language (${{ matrix.lang }})
+        run: |
+          echo "${{ matrix.config_opt }}" >> main/boards/doit-ai-01-kit-lcd/sdkconfig.defaults.board
+
+      - name: Build ESP32-C3 Firmware (${{ matrix.lang }})
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4
@@ -26,11 +38,11 @@ jobs:
         with:
           esp_idf_version: v5.4
           target: esp32c3
-          command: cd build && esptool.py --chip esp32c3 merge_bin -o merged-binary.bin @flash_args
+          command: cd build && esptool.py --chip esp32c3 merge_bin -o merged-binary-${{ matrix.lang }}.bin @flash_args
 
-
-      - name: Upload merged-binary.bin
+      - name: Upload merged-binary-${{ matrix.lang }}.bin
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-esp32c3-firmware
-          path: build/merged-binary.bin
+          name: jarvis-esp32c3-${{ matrix.lang }}
+          path: build/merged-binary-${{ matrix.lang }}.bin
+
