@@ -206,12 +206,12 @@ public:
         ESP_LOGI(TAG, "ADC ch4(GPIO4)=%d, ch6(GPIO7)=%d", avg4, avg6);
 
         int avg = (avg6 > 1500 && avg6 < 3300) ? avg6 : avg4;
-        int pct = (avg - 2100) * 100 / (2750 - 2100);
+        int pct = (avg - 2100) * 100 / (2770 - 2100);
         if (pct < 0) pct = 0;
         if (pct > 100) pct = 100;
 
         level = pct;
-        charging = (avg > 2680);
+        charging = (avg > 2790);
         discharging = !charging;
         return true;
     }
