@@ -10,6 +10,7 @@
 #include <esp_lcd_panel_vendor.h>
 #include "esp_lcd_jd9853.h"
 #include <driver/spi_common.h>
+#include <esp_adc/adc_oneshot.h>
 
 #include "font_awesome_symbols.h"
 #include "settings.h"
@@ -30,6 +31,21 @@ private:
     Button volume_down_button_;
     VbAduioCodec audio_codec;
     LcdDisplay* display;
+    adc_oneshot_unit_handle_t adc_handle_ = nullptr;
+
+    void InitializeAdc() {
+        adc_oneshot_unit_init_cfg_t init_config = {
+            .unit_id = ADC_UNIT_1,
+        };
+        if (adc_oneshot_new_unit(&init_config, &adc_handle_) == ESP_OK) {
+            adc_oneshot_chan_cfg_t config = {
+                .atten = ADC_ATTEN_DB_12,
+                .bitwidth = ADC_BITWIDTH_DEFAULT,
+            };
+            // GPIO 7 на ESP32-C3 — это ADC1_CHANNEL_6
+            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_6, &config);
+        }
+    }
 
     void InitializeButtons() {
         boot_button_.OnClick([this]() {
@@ -140,6 +156,7 @@ public:
         volume_up_button_(VOLUME_UP_BUTTON_GPIO),
         volume_down_button_(VOLUME_DOWN_BUTTON_GPIO),
         audio_codec(CODEC_TX_GPIO, CODEC_RX_GPIO) {
+        InitializeAdc();
         InitializeButtons();
         InitializeSpi();
         InitializeJd9853Display();
@@ -173,9 +190,33 @@ public:
         }
         return nullptr;
     }
+
+    virtual bool GetBatteryLevel(int& level, bool& charging, bool& discharging) override {
+        if (adc_handle_ == nullptr) {
+            return false;
+        }
+        int sum = 0;
+        for (int i = 0; i < 8; i++) {
+            int raw = 0;
+            if (adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &raw) == ESP_OK) {
+                sum += raw;
+            }
+        }
+        int avg = sum / 8;
+        // Калибровка из заводского дампа: 2240 (3.3V) = 0%, 2796 (4.12V) = 100%
+        int pct = (avg - 2240) * 100 / (2796 - 2240);
+        if (pct < 0) pct = 0;
+        if (pct > 100) pct = 100;
+
+        level = pct;
+        charging = (avg > 2820);
+        discharging = !charging;
+        return true;
+    }
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
