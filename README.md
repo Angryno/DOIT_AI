@@ -25,6 +25,7 @@ Open-source firmware build for the **DOIT AI-01-Kit LCD** voice assistant robot 
 * **Battery Percentage & Charging Icon:** Real-time battery percentage (`%`) displayed next to the battery icon with automatic charging indicator (`⚡`) via `GPIO 7` / `GPIO 4` ADC voltage divider.
 * **Smooth Audio on Single-Core ESP32-C3:** Optimized LVGL refresh timer (`100 ms`) to eliminate audio stuttering during simultaneous speech synthesis and animation rendering.
 * **Dual-Language Prebuilt Binaries:** Automated GitHub Actions workflow builds both **English (`EN`)** and **Chinese (`ZH`)** UI firmware images.
+* **Full Unlock from Samewayai Cloud:** Replaces the locked factory firmware tied to the proprietary **Samewayai** backend with open **[XiaoZhi AI](https://xiaozhi.me)** support, custom self-hosted OTA servers, multilingual AI (Russian, English, Chinese, etc.), and **Home Assistant (MCP)** integration.
 
 ### Hardware Pinout (`doit-ai-01-kit-lcd`)
 
@@ -85,6 +86,7 @@ Open-source firmware build for the **DOIT AI-01-Kit LCD** voice assistant robot 
 * **Процент заряда батареи и молния зарядки:** в правом верхнем углу отображаются точные проценты заряда (`%`) рядом с иконкой аккумулятора и символом зарядки (`⚡`) по данным АЦП (`GPIO 7` / `GPIO 4`).
 * **Плавный звук без заиканий:** оптимизирован период обновления LVGL (`100 мс`), что полностью убирает заикания голоса на одноядерном ESP32-C3 при одновременной отрисовке анимации и субтитров.
 * **Готовые сборки на двух языках:** GitHub Actions автоматически собирает прошивки с **английским (`EN`)** и **китайским (`ZH`)** интерфейсом экрана.
+* **Полная отвязка от облака Samewayai:** Заменяет закрытую заводскую прошивку, привязанную к коммерческой платформе **Samewayai**, на открытую экосистему **[XiaoZhi AI](https://xiaozhi.me)** с поддержкой собственного сервера (OTA URL), русского языка и интеграцией с **Home Assistant (MCP)**.
 
 ### Распиновка платы (`doit-ai-01-kit-lcd`)
 
