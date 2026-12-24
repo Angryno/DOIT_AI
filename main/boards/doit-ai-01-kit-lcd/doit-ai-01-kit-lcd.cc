@@ -203,21 +203,42 @@ public:
 
         int avg4 = (r4a + r4b) / 2;
         int avg6 = (r6a + r6b) / 2;
-        ESP_LOGI(TAG, "ADC ch4(GPIO4)=%d, ch6(GPIO7)=%d", avg4, avg6);
-
         int avg = (avg6 > 1500 && avg6 < 3300) ? avg6 : avg4;
-        int pct = (avg - 2100) * 100 / (2770 - 2100);
+
+        static int prev_avg = 0;
+        static bool is_charging = false;
+
+        if (prev_avg == 0) {
+            prev_avg = avg;
+            is_charging = (avg >= 2765);
+        } else {
+            int diff = avg - prev_avg;
+            if (diff >= 25) {
+                is_charging = true;
+            } else if (diff <= -25) {
+                is_charging = false;
+            } else if (avg >= 2785) {
+                is_charging = true;
+            } else if (avg < 2730 && diff < 0) {
+                is_charging = false;
+            }
+            prev_avg = avg;
+        }
+
+        int compensated_avg = is_charging ? (avg - 45) : avg;
+        int pct = (compensated_avg - 2100) * 100 / (2740 - 2100);
         if (pct < 0) pct = 0;
         if (pct > 100) pct = 100;
 
         level = pct;
-        charging = (avg > 2740);
-        discharging = !charging;
+        charging = is_charging;
+        discharging = !is_charging;
         return true;
     }
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
