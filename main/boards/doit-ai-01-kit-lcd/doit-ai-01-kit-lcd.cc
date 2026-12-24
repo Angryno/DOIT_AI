@@ -4,13 +4,13 @@
 #include "application.h"
 #include "button.h"
 #include "config.h"
-#include "adc_battery_monitor.h"
 
 #include <wifi_station.h>
 #include <esp_log.h>
 #include <esp_lcd_panel_vendor.h>
 #include "esp_lcd_jd9853.h"
 #include <driver/spi_common.h>
+#include <esp_adc/adc_oneshot.h>
 
 #include "font_awesome_symbols.h"
 #include "settings.h"
@@ -31,7 +31,21 @@ private:
     Button volume_down_button_;
     VbAduioCodec audio_codec;
     LcdDisplay* display;
-    AdcBatteryMonitor* battery_monitor_ = nullptr;
+    adc_oneshot_unit_handle_t adc_handle_ = nullptr;
+
+    void InitializeAdc() {
+        adc_oneshot_unit_init_cfg_t init_config = {
+            .unit_id = ADC_UNIT_1,
+        };
+        if (adc_oneshot_new_unit(&init_config, &adc_handle_) == ESP_OK) {
+            adc_oneshot_chan_cfg_t config = {
+                .atten = ADC_ATTEN_DB_12,
+                .bitwidth = ADC_BITWIDTH_DEFAULT,
+            };
+            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_4, &config); // GPIO 4
+            adc_oneshot_config_channel(adc_handle_, ADC_CHANNEL_6, &config); // GPIO 7
+        }
+    }
 
     void InitializeButtons() {
         boot_button_.OnClick([this]() {
@@ -142,7 +156,7 @@ public:
         volume_up_button_(VOLUME_UP_BUTTON_GPIO),
         volume_down_button_(VOLUME_DOWN_BUTTON_GPIO),
         audio_codec(CODEC_TX_GPIO, CODEC_RX_GPIO) {
-        battery_monitor_ = new AdcBatteryMonitor(ADC_UNIT_1, ADC_CHANNEL_6, 100000, 100000, GPIO_NUM_4);
+        InitializeAdc();
         InitializeButtons();
         InitializeSpi();
         InitializeJd9853Display();
@@ -178,17 +192,53 @@ public:
     }
 
     virtual bool GetBatteryLevel(int& level, bool& charging, bool& discharging) override {
-        if (battery_monitor_ == nullptr) {
+        if (adc_handle_ == nullptr) {
             return false;
         }
-        level = battery_monitor_->GetBatteryLevel();
-        charging = battery_monitor_->IsCharging();
-        discharging = battery_monitor_->IsDischarging();
+        int r4a = 0, r4b = 0, r6a = 0, r6b = 0;
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_4, &r4a);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_4, &r4b);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &r6a);
+        adc_oneshot_read(adc_handle_, ADC_CHANNEL_6, &r6b);
+
+        int avg4 = (r4a + r4b) / 2;
+        int avg6 = (r6a + r6b) / 2;
+        int avg = (avg6 > 1500 && avg6 < 3300) ? avg6 : avg4;
+
+        static int prev_avg = 0;
+        static bool is_charging = false;
+
+        if (prev_avg == 0) {
+            prev_avg = avg;
+            is_charging = (avg >= 2765);
+        } else {
+            int diff = avg - prev_avg;
+            if (diff >= 25) {
+                is_charging = true;
+            } else if (diff <= -25) {
+                is_charging = false;
+            } else if (avg >= 2785) {
+                is_charging = true;
+            } else if (avg < 2730 && diff < 0) {
+                is_charging = false;
+            }
+            prev_avg = avg;
+        }
+
+        int compensated_avg = is_charging ? (avg - 45) : avg;
+        int pct = (compensated_avg - 2100) * 100 / (2740 - 2100);
+        if (pct < 0) pct = 0;
+        if (pct > 100) pct = 100;
+
+        level = pct;
+        charging = is_charging;
+        discharging = !is_charging;
         return true;
     }
 };
 
 DECLARE_BOARD(CustomBoard);
+
 
 
 
